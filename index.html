@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZAIQA — Snack Shop POS & Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+Malayalam:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            malayalam: ['Noto Sans Malayalam', 'sans-serif'],
+          },
+          colors: {
+            crimson: {
+              50: '#fff1f3',
+              100: '#ffe4e8',
+              200: '#fecdd6',
+              300: '#fda4b4',
+              400: '#fb718b',
+              500: '#f43f62',
+              600: '#dc143c',
+              700: '#be123c',
+              800: '#9f1239',
+              900: '#881337',
+              950: '#4c0519',
+            },
+            obsidian: {
+              950: '#070709',
+              900: '#0d0d10',
+              850: '#131318',
+              800: '#18181f',
+              700: '#24242e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #070709;
+      color: #f4f4f6;
+      overflow-x: hidden;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0d10;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #272732;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #dc143c;
+    }
+    .crimson-glow {
+      box-shadow: 0 0 25px -5px rgba(220, 20, 60, 0.45);
+    }
+    .pulse-ring {
+      animation: pulseRing 2s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(220, 20, 60, 0.6); }
+      70% { box-shadow: 0 0 0 10px rgba(220, 20, 60, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 20, 60, 0); }
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 80mm;
+        background: white !important;
+        color: black !important;
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-crimson-600 selection:text-white">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 bg-obsidian-900/95 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-crimson-600 to-crimson-800 flex items-center justify-center shadow-lg crimson-glow border border-crimson-400/30 shrink-0">
+          <span class="font-black text-2xl tracking-tighter text-white">Z</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-black text-xl sm:text-2xl tracking-wider text-white">ZAIQA</h1>
+            <span class="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-crimson-600/20 text-crimson-400 border border-crimson-500/30">LIVE POS</span>
+          </div>
+          <p class="font-malayalam text-xs sm:text-sm text-crimson-400 font-semibold leading-tight">
+            "കണ്ടാൽ കൊതിക്കും, കഴിച്ചാൽ മറക്കില്ല"
+          </p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Pills -->
+      <nav id="mainNav" class="flex items-center gap-1.5 overflow-x-auto max-w-full py-1 no-scrollbar">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-crimson-600 text-white shadow-lg">
+          <span>📊</span> Dashboard
+        </button>
+        <button onclick="switchTab('pos')" data-tab="pos" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-obsidian-800 text-zinc-300 hover:bg-obsidian-700">
+          <span>🛒</span> Cashier POS
+        </button>
+        <button onclick="switchTab('kitchen')" data-tab="kitchen" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-obsidian-800 text-zinc-300 hover:bg-obsidian-700 relative">
+          <span>🔥</span> Kitchen KOT
+          <span id="navKitchenBadge" class="px-1.5 py-0.2 text-[11px] font-bold rounded-full bg-amber-500 text-black">0</span>
+        </button>
+        <button onclick="switchTab('pickup')" data-tab="pickup" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-obsidian-800 text-zinc-300 hover:bg-obsidian-700 relative">
+          <span>🛎️</span> Pickup Screen
+          <span id="navPickupBadge" class="px-1.5 py-0.2 text-[11px] font-bold rounded-full bg-emerald-500 text-black">0</span>
+        </button>
+        <button onclick="switchTab('inventory')" data-tab="inventory" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-obsidian-800 text-zinc-300 hover:bg-obsidian-700">
+          <span>📦</span> Inventory
+        </button>
+        <button onclick="switchTab('reports')" data-tab="reports" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-obsidian-800 text-zinc-300 hover:bg-obsidian-700">
+          <span>💰</span> Expenses & Reports
+        </button>
+      </nav>
+
+      <!-- Live Sync & Backend Code Trigger -->
+      <div class="flex items-center gap-2">
+        <div id="syncIndicator" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-obsidian-850 border border-emerald-500/30 text-xs">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span id="syncLabel" class="text-emerald-400 font-semibold">Same-Browser Tab Sync</span>
+        </div>
+        <button onclick="openNewDeviceWindow()" title="Open a second synchronized window to test live Kitchen <-> Cashier sync" class="px-3 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-white/10 text-xs font-semibold text-zinc-200 transition flex items-center gap-1.5">
+          <span>🖥️</span> <span class="hidden sm:inline">Split Screen Test</span>
+        </button>
+        <button onclick="toggleBackendModal(true)" class="px-3 py-2 rounded-xl bg-crimson-950/80 hover:bg-crimson-900 border border-crimson-500/40 text-xs font-bold text-crimson-200 transition flex items-center gap-1.5">
+          <span>⚙️</span> <span class="hidden sm:inline">FastAPI & DB Code</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- MAIN CONTENT WORKSPACE -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-5">
+
+    <!-- ==================== 1. MAIN DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-panel space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white tracking-tight">Owner Live Command Center</h2>
+          <p class="text-sm text-zinc-400">Real-time financial metrics, active kitchen queue, and snack performance.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-2 text-xs text-zinc-400 bg-obsidian-850 px-3.5 py-2 rounded-xl border border-white/10">
+            <span>📅 Today:</span>
+            <span id="liveClock" class="font-mono font-bold text-white"></span>
+          </div>
+          <button onclick="openResetDayModal()" class="px-4 py-2 rounded-xl bg-crimson-700 hover:bg-crimson-600 border border-crimson-400/40 text-xs font-extrabold text-white shadow-lg transition flex items-center gap-1.5">
+            <span>🔄</span> Reset Day
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI GRID -->
+      <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3.5" id="dashboardKpis">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- CHARTS & ACTIVE QUEUE -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Sales & Profit Analytics Chart -->
+        <div class="lg:col-span-7 bg-obsidian-850 border border-white/10 rounded-2xl p-5 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-bold text-lg text-white">Hourly Sales & Revenue Pulse</h3>
+              <p class="text-xs text-zinc-400">Live snack counter turnover breakdown</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="flex items-center gap-1.5 text-zinc-300"><span class="w-2.5 h-2.5 rounded-sm bg-crimson-600"></span> Revenue (₹)</span>
+              <span class="flex items-center gap-1.5 text-zinc-300"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Est. Profit (₹)</span>
+            </div>
+          </div>
+          <div id="dashboardChartContainer" class="w-full h-64 flex items-end justify-between gap-2 pt-6 pb-2 px-2 bg-obsidian-900/70 rounded-xl border border-white/5">
+            <!-- SVG / Bar chart rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Top Selling Snacks & Stock-Out Watch -->
+        <div class="lg:col-span-5 bg-obsidian-850 border border-white/10 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-lg text-white">🔥 Top Selling Snacks</h3>
+              <span class="text-xs text-crimson-400 font-semibold">By Units Sold</span>
+            </div>
+            <div id="dashboardTopItems" class="space-y-2.5"></div>
+          </div>
+
+          <div class="pt-3 border-t border-white/10">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-rose-400">⚠️ Kitchen Stock-Out Monitor</h4>
+              <button onclick="switchTab('kitchen')" class="text-xs text-zinc-400 hover:text-white underline">Manage in Kitchen →</button>
+            </div>
+            <div id="dashboardStockOutList" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECENT ORDERS TABLE -->
+      <div class="bg-obsidian-850 border border-white/10 rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-lg text-white">Recent Live Orders</h3>
+            <p class="text-xs text-zinc-400">Synchronized across Cashier, Kitchen KOT, and Pickup Board</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="switchTab('pos')" class="px-4 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-xs font-bold text-white transition">+ New POS Order</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-obsidian-900 text-zinc-400 text-[11px] uppercase tracking-wider border-b border-white/10">
+                <th class="py-3 px-4">Token</th>
+                <th class="py-3 px-4">Customer</th>
+                <th class="py-3 px-4">Items Ordered</th>
+                <th class="py-3 px-4">Total</th>
+                <th class="py-3 px-4">Payment</th>
+                <th class="py-3 px-4">Kitchen Status</th>
+                <th class="py-3 px-4 text-right">Time</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardRecentOrders" class="divide-y divide-white/5 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. CASHIER / POS SYSTEM ==================== -->
+    <section id="tab-pos" class="tab-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        
+        <!-- LEFT: MENU ITEMS GRID (7 cols) -->
+        <div class="lg:col-span-7 xl:col-span-8 space-y-4">
+          <!-- Search & Category Filter Bar -->
+          <div class="bg-obsidian-850 border border-white/10 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <div class="relative flex-1">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400">🔍</span>
+              <input type="text" id="posSearchInput" oninput="renderPOSMenu()" placeholder="Search Pazham Pori, Shawarma, Chai..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-obsidian-900 border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-crimson-500" />
+            </div>
+            <div id="posCategoryPills" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+              <!-- Categories rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Food Items Grid -->
+          <div id="posMenuGrid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
+            <!-- Menu Cards rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- RIGHT: BILLING CART & CHECKOUT (5 cols) -->
+        <div class="lg:col-span-5 xl:col-span-4 bg-obsidian-850 border border-white/10 rounded-2xl p-5 sticky top-20 space-y-4 shadow-2xl">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <div>
+              <h2 class="font-extrabold text-lg text-white flex items-center gap-2">
+                <span>🧾</span> Current Order Cart
+              </h2>
+              <p class="text-xs text-zinc-400">Instant KOT transmission on confirm</p>
+            </div>
+            <button onclick="clearCart()" class="text-xs text-zinc-400 hover:text-rose-400 font-semibold px-2.5 py-1 rounded-lg bg-obsidian-900 border border-white/5">Clear</button>
+          </div>
+
+          <!-- CRITICAL STOCK-OUT CART BLOCKER ALERT -->
+          <div id="posStockOutAlert" class="hidden p-3.5 rounded-xl bg-rose-950/90 border-2 border-rose-500 text-rose-100 space-y-1 animate-pulse">
+            <div class="flex items-center gap-2 font-extrabold text-sm text-rose-300">
+              <span>🚨</span> ITEM MARKED OUT OF STOCK BY KITCHEN!
+            </div>
+            <p id="posStockOutAlertText" class="text-xs leading-relaxed"></p>
+          </div>
+
+          <!-- Customer Name & Manual Token Number -->
+          <div class="grid grid-cols-12 gap-3">
+            <div class="col-span-8">
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Customer Name *</label>
+              <input type="text" id="posCustomerName" placeholder="e.g. Rahul / Table 3" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-900 border border-white/15 text-sm font-semibold text-white placeholder-zinc-500 focus:outline-none focus:border-crimson-500" />
+            </div>
+            <div class="col-span-4">
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-crimson-400 mb-1">Token # *</label>
+              <input type="number" id="posTokenNumber" min="1" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-900 border border-crimson-500/50 text-base font-mono font-extrabold text-center text-crimson-400 focus:outline-none focus:border-crimson-500" />
+            </div>
+          </div>
+
+          <!-- Cart Items List -->
+          <div id="posCartItems" class="max-h-[290px] overflow-y-auto space-y-2 pr-1">
+            <!-- Cart rows rendered dynamically -->
+          </div>
+
+          <!-- Payment Mode Selection -->
+          <div class="space-y-1.5 pt-2 border-t border-white/10">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Payment Method</label>
+            <div class="grid grid-cols-4 gap-2" id="posPaymentModes">
+              <button type="button" onclick="selectPayment('Cash')" data-pay="Cash" class="pay-btn py-2 px-2 rounded-xl text-xs font-bold border bg-crimson-600 border-crimson-400 text-white">💵 Cash</button>
+              <button type="button" onclick="selectPayment('UPI')" data-pay="UPI" class="pay-btn py-2 px-2 rounded-xl text-xs font-bold border bg-obsidian-900 border-white/10 text-zinc-300 hover:border-white/30">📱 UPI</button>
+              <button type="button" onclick="selectPayment('Card')" data-pay="Card" class="pay-btn py-2 px-2 rounded-xl text-xs font-bold border bg-obsidian-900 border-white/10 text-zinc-300 hover:border-white/30">💳 Card</button>
+              <button type="button" onclick="selectPayment('Unpaid')" data-pay="Unpaid" class="pay-btn py-2 px-2 rounded-xl text-xs font-bold border bg-obsidian-900 border-white/10 text-amber-300 hover:border-amber-400/50">⏳ Unpaid</button>
+            </div>
+          </div>
+
+          <!-- Totals Box -->
+          <div class="bg-obsidian-900 rounded-xl p-3.5 border border-white/10 space-y-1.5">
+            <div class="flex justify-between text-xs text-zinc-400">
+              <span>Subtotal (<span id="posTotalCount">0</span> items)</span>
+              <span id="posSubtotal" class="font-mono font-semibold text-zinc-200">₹0.00</span>
+            </div>
+            <div class="flex justify-between text-xs text-zinc-400">
+              <span>Packaging / GST (Incl.)</span>
+              <span class="font-mono text-zinc-400">₹0.00</span>
+            </div>
+            <div class="flex justify-between items-center pt-2 border-t border-white/10">
+              <span class="text-sm font-bold text-white">Grand Total</span>
+              <span id="posGrandTotal" class="font-mono text-2xl font-black text-crimson-500">₹0.00</span>
+            </div>
+          </div>
+
+          <!-- Confirm & Send to Kitchen Button -->
+          <button id="posConfirmBtn" onclick="confirmPOSOrder()" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-crimson-600 to-crimson-700 hover:from-crimson-500 hover:to-crimson-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-sm tracking-wide uppercase shadow-lg crimson-glow transition flex items-center justify-center gap-2">
+            <span>🔥</span> Confirm Order & Send KOT
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. KITCHEN ORDER TICKET (KOT) & STOCK-OUT SYSTEM ==================== -->
+    <section id="tab-kitchen" class="tab-panel hidden space-y-6">
+      <!-- Kitchen Header & Staff Selector -->
+      <div class="bg-obsidian-850 border border-white/10 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-2xl font-black text-white">🔥 Kitchen Display & Live KOT</h2>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-crimson-600 text-white">LIVE FEED</span>
+          </div>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Manage active tickets and toggle instant Stock-Out availability for the Cashier POS.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2 bg-obsidian-900 px-3.5 py-2 rounded-xl border border-white/10">
+            <label for="kitchenStaffSelect" class="text-xs font-bold text-zinc-400">👨‍🍳 Active Chef / Staff:</label>
+            <select id="kitchenStaffSelect" onchange="updateActiveStaff(this.value)" class="bg-transparent text-xs font-bold text-crimson-400 focus:outline-none">
+              <option value="Chef Faisal" class="bg-obsidian-900">Chef Faisal</option>
+              <option value="Chef Anjali" class="bg-obsidian-900">Chef Anjali</option>
+              <option value="Kitchen Counter 1" class="bg-obsidian-900">Kitchen Counter 1</option>
+              <option value="Manager" class="bg-obsidian-900">Manager</option>
+            </select>
+          </div>
+          <div class="flex gap-2 text-xs font-bold">
+            <span class="px-3 py-2 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30">Preparing: <strong id="kotPreparingCount">0</strong></span>
+            <span class="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Ready: <strong id="kotReadyCount">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TWO-COLUMN LAYOUT: LEFT = ACTIVE KOT TICKETS | RIGHT = KITCHEN STOCK-OUT SYSTEM -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        
+        <!-- ACTIVE KOT TICKETS (7 cols) -->
+        <div class="xl:col-span-7 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-lg text-white">Active Kitchen Order Tickets</h3>
+            <span class="text-xs text-zinc-400">Customer names highlighted in high-contrast black font</span>
+          </div>
+          <div id="kitchenOrdersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- KOT Cards injected here -->
+          </div>
+        </div>
+
+        <!-- NEW FEATURE: KITCHEN STOCK-OUT SYSTEM (5 cols) -->
+        <div class="xl:col-span-5 bg-obsidian-850 border-2 border-crimson-600/50 rounded-2xl p-5 space-y-4 shadow-2xl">
+          <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-crimson-600 text-[10px] font-black uppercase tracking-wider text-white">INSTANT SYNC</span>
+                <h3 class="font-extrabold text-lg text-white">Kitchen Stock-Out Control</h3>
+              </div>
+              <p class="text-xs text-zinc-400 mt-1">Toggle temporary availability. Does not alter inventory counts. Syncs immediately to Cashier POS.</p>
+            </div>
+          </div>
+
+          <!-- Currently Out-of-Stock Summary Banner -->
+          <div id="kitchenOutOfStockSummary" class="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs">
+            <!-- Filled dynamically -->
+          </div>
+
+          <!-- Item Toggle List -->
+          <div id="kitchenStockToggleList" class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+            <!-- Filled dynamically -->
+          </div>
+
+          <!-- Stock-Out Audit Log -->
+          <div class="pt-3 border-t border-white/10">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">📋 Live Availability Audit Log</h4>
+            <div id="stockOutAuditLog" class="space-y-1.5 max-h-36 overflow-y-auto text-[11px] font-mono bg-obsidian-900 p-3 rounded-xl border border-white/5">
+              <!-- Audit logs injected here -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 4. PICKUP / DELIVERY SCREEN ==================== -->
+    <section id="tab-pickup" class="tab-panel hidden space-y-6">
+      <div class="bg-gradient-to-r from-obsidian-900 via-crimson-950/40 to-obsidian-900 border border-white/10 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-3xl">🛎️</div>
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">ORDER PICKUP COUNTER</h2>
+            <p class="font-malayalam text-sm text-crimson-400 font-semibold">ZAIQA — "കണ്ടാൽ കൊതിക്കും, കഴിച്ചാൽ മറക്കില്ല"</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-sm font-bold">
+            Ready Now: <span id="pickupReadyCount" class="font-mono text-lg font-black ml-1">0</span>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-sm font-bold">
+            Preparing: <span id="pickupPrepCount" class="font-mono text-lg font-black ml-1">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- READY FOR PICKUP (8 cols) -->
+        <div class="lg:col-span-8 space-y-3">
+          <div class="flex items-center gap-2 px-1">
+            <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
+            <h3 class="text-xl font-black uppercase tracking-wider text-emerald-400">Ready For Pickup — Please Collect</h3>
+          </div>
+          <div id="pickupReadyGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Ready cards with large token & BLACK customer name -->
+          </div>
+        </div>
+
+        <!-- PREPARING IN KITCHEN (4 cols) -->
+        <div class="lg:col-span-4 space-y-3">
+          <div class="flex items-center gap-2 px-1">
+            <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+            <h3 class="text-xl font-black uppercase tracking-wider text-amber-400">Preparing Now</h3>
+          </div>
+          <div id="pickupPreparingList" class="space-y-3">
+            <!-- Preparing cards with BLACK customer name -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. INVENTORY MANAGEMENT ==================== -->
+    <section id="tab-inventory" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white">📦 Snack Inventory & Menu Catalog</h2>
+          <p class="text-sm text-zinc-400">Add, edit, or delete food items. Sales deduct stock automatically; low-stock alerts trigger at ≤ 5 units.</p>
+        </div>
+        <button onclick="openProductModal()" class="px-4 py-2.5 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white font-bold text-sm shadow-lg crimson-glow transition">
+          + Add New Snack Item
+        </button>
+      </div>
+
+      <div class="bg-obsidian-850 border border-white/10 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-obsidian-900 text-zinc-400 text-[11px] uppercase tracking-wider border-b border-white/10">
+                <th class="py-3.5 px-4">Item</th>
+                <th class="py-3.5 px-4">Category</th>
+                <th class="py-3.5 px-4">Cost Price</th>
+                <th class="py-3.5 px-4">Selling Price</th>
+                <th class="py-3.5 px-4">Margin</th>
+                <th class="py-3.5 px-4">Stock Qty</th>
+                <th class="py-3.5 px-4">Kitchen Availability</th>
+                <th class="py-3.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody" class="divide-y divide-white/5 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. EXPENSE MANAGEMENT & PROFIT REPORTS ==================== -->
+    <section id="tab-reports" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white">💰 Financial Reports, Expenses & Net Profit</h2>
+          <p class="text-sm text-zinc-400">Track daily expenses, Cost of Goods Sold (COGS), and export CSV accounting sheets.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="bg-obsidian-850 p-1 rounded-xl border border-white/10 flex text-xs font-bold" id="reportPeriodPills">
+            <button onclick="setReportPeriod('daily')" data-period="daily" class="period-btn px-3 py-1.5 rounded-lg bg-crimson-600 text-white">Daily (Today)</button>
+            <button onclick="setReportPeriod('weekly')" data-period="weekly" class="period-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white">Weekly (7D)</button>
+            <button onclick="setReportPeriod('monthly')" data-period="monthly" class="period-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white">Monthly (30D)</button>
+          </div>
+          <button onclick="exportReportCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg transition">
+            <span>📥</span> Export CSV Report
+          </button>
+        </div>
+      </div>
+
+      <!-- Profit & Loss Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="reportSummaryCards"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Expense Entry & History (6 cols) -->
+        <div class="lg:col-span-6 bg-obsidian-850 border border-white/10 rounded-2xl p-5 space-y-4">
+          <h3 class="font-bold text-lg text-white">🧾 Daily Expense Tracker</h3>
+          <form onsubmit="addExpense(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-obsidian-900 p-3.5 rounded-xl border border-white/10">
+            <input type="text" id="expDesc" required placeholder="Expense description (e.g. Cooking Oil, Milk)" class="sm:col-span-5 px-3 py-2 rounded-lg bg-obsidian-800 border border-white/10 text-xs text-white focus:outline-none focus:border-crimson-500" />
+            <input type="number" id="expAmount" required min="1" step="0.01" placeholder="Amount (₹)" class="sm:col-span-3 px-3 py-2 rounded-lg bg-obsidian-800 border border-white/10 text-xs text-white font-mono focus:outline-none focus:border-crimson-500" />
+            <input type="date" id="expDate" required class="sm:col-span-4 px-3 py-2 rounded-lg bg-obsidian-800 border border-white/10 text-xs text-white focus:outline-none focus:border-crimson-500" />
+            <button type="submit" class="sm:col-span-12 py-2 rounded-lg bg-crimson-600 hover:bg-crimson-500 text-xs font-bold text-white transition">+ Record Expense</button>
+          </form>
+
+          <div class="max-h-72 overflow-y-auto divide-y divide-white/5" id="expenseHistoryList"></div>
+        </div>
+
+        <!-- Best Selling Items Breakdown (6 cols) -->
+        <div class="lg:col-span-6 bg-obsidian-850 border border-white/10 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-lg text-white">🏆 Best-Selling Snacks Performance</h3>
+            <span class="text-xs text-zinc-400">Revenue & Profit Contribution</span>
+          </div>
+          <div id="reportBestSellers" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ADD / EDIT PRODUCT MODAL -->
+  <div id="productModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-obsidian-850 border border-white/15 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3 id="productModalTitle" class="font-extrabold text-lg text-white">Add New Snack Item</h3>
+        <button onclick="closeProductModal()" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="saveProductForm(event)" class="space-y-3.5">
+        <input type="hidden" id="prodId" />
+        <div>
+          <label class="block text-xs font-bold text-zinc-400 mb-1">Snack Name *</label>
+          <input type="text" id="prodName" required placeholder="e.g. Pazham Pori" class="w-full px-3.5 py-2 rounded-xl bg-obsidian-900 border border-white/10 text-sm text-white focus:border-crimson-500 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Category *</label>
+            <select id="prodCategory" class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-white/10 text-sm text-white focus:border-crimson-500 focus:outline-none">
+              <option value="Kerala Snacks">Kerala Snacks</option>
+              <option value="Rolls & Puffs">Rolls & Puffs</option>
+              <option value="Beverages">Beverages</option>
+              <option value="Combos">Combos</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Emoji Icon</label>
+            <input type="text" id="prodEmoji" value="🥟" class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-white/10 text-sm text-center text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Cost Price (₹) *</label>
+            <input type="number" id="prodCost" required min="1" step="0.5" class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-white/10 text-sm text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Sell Price (₹) *</label>
+            <input type="number" id="prodPrice" required min="1" step="0.5" class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-white/10 text-sm text-white font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Stock Qty *</label>
+            <input type="number" id="prodStock" required min="0" class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-white/10 text-sm text-white font-mono" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-zinc-400 mb-1">Image URL (Optional)</label>
+          <input type="url" id="prodImage" placeholder="https://images.unsplash.com/..." class="w-full px-3.5 py-2 rounded-xl bg-obsidian-900 border border-white/10 text-xs text-white" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
+          <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl bg-obsidian-900 text-xs font-bold text-zinc-300">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-xs font-bold text-white">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SAFE RESET DAY CONFIRMATION MODAL -->
+  <div id="resetDayModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-obsidian-850 border-2 border-crimson-600/60 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center gap-3 border-b border-white/10 pb-3">
+        <div class="w-10 h-10 rounded-xl bg-crimson-600/20 border border-crimson-500/40 flex items-center justify-center text-xl">⚠️</div>
+        <div>
+          <h3 class="font-extrabold text-lg text-white">Reset Day Confirmation</h3>
+          <p class="text-xs text-crimson-400 font-semibold">Synchronized across all connected devices</p>
+        </div>
+      </div>
+      <div class="space-y-2.5 text-xs text-zinc-300 leading-relaxed">
+        <p>Are you sure you want to reset the day? This action will:</p>
+        <ul class="space-y-1.5 bg-obsidian-900 p-3.5 rounded-xl border border-white/10">
+          <li class="text-rose-300 font-semibold">• Permanently clear all active & completed orders</li>
+          <li class="text-rose-300 font-semibold">• Clear all recorded daily expenses & audit logs</li>
+          <li class="text-amber-300 font-semibold">• Mark all menu items as AVAILABLE (clears Kitchen Stock-Out toggles)</li>
+          <li class="text-emerald-400 font-semibold">✓ Keep all product prices, cost prices, and inventory stock counts intact</li>
+        </ul>
+      </div>
+      <div class="flex justify-end gap-2.5 pt-2 border-t border-white/10">
+        <button type="button" onclick="closeResetDayModal()" class="px-4 py-2.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-700 text-xs font-bold text-zinc-300 transition">Cancel</button>
+        <button type="button" onclick="confirmResetDay()" class="px-5 py-2.5 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-xs font-extrabold text-white shadow-lg crimson-glow transition">Yes, Reset Day Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BACKEND & DEPLOYMENT ARCHITECTURE CODE MODAL -->
+  <div id="backendModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-obsidian-850 border border-crimson-500/40 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between bg-obsidian-900">
+        <div>
+          <h3 class="font-extrabold text-lg text-white">⚙️ Production FastAPI + PostgreSQL + WebSocket Stack</h3>
+          <p class="text-xs text-zinc-400">Centralized multi-device architecture for ZAIQA POS</p>
+        </div>
+        <button onclick="toggleBackendModal(false)" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-crimson-600 text-white text-sm font-bold">Close ✕</button>
+      </div>
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs font-mono text-zinc-300">
+        <div class="p-3.5 rounded-xl bg-emerald-950/50 border border-emerald-500/30 font-sans text-emerald-200">
+          <strong>✅ Live Multi-Tab Sync Active Right Now:</strong> Click <em>"Split Screen Test"</em> in the top navbar to open a second window. Mark any item <strong>OUT OF STOCK</strong> on the Kitchen screen and watch the Cashier screen lock it immediately!
+        </div>
+        <div>
+          <div class="flex justify-between items-center mb-1.5">
+            <span class="font-sans font-bold text-crimson-400 uppercase">1. PostgreSQL Schema (schema.sql)</span>
+            <button onclick="copyCodeBlock('codeSql')" class="px-2.5 py-1 rounded bg-obsidian-700 hover:bg-crimson-600 text-white font-sans text-[11px]">Copy SQL</button>
+          </div>
+          <pre id="codeSql" class="p-3.5 rounded-xl bg-obsidian-950 border border-white/10 overflow-x-auto text-[11px] leading-relaxed">CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    category VARCHAR(60) NOT NULL,
+    cost_price NUMERIC(10,2) NOT NULL,
+    selling_price NUMERIC(10,2) NOT NULL,
+    stock_qty INT NOT NULL DEFAULT 0,
+    is_out_of_stock BOOLEAN NOT NULL DEFAULT FALSE,
+    updated_by VARCHAR(80),
+    stock_status_updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,
+    token_number INT NOT NULL,
+    customer_name VARCHAR(120) NOT NULL,
+    payment_method VARCHAR(20) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'Preparing',
+    total_amount NUMERIC(10,2) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE order_items (
+    id SERIAL PRIMARY KEY,
+    order_id INT REFERENCES orders(id) ON DELETE CASCADE,
+    product_id INT REFERENCES products(id),
+    quantity INT NOT NULL,
+    unit_price NUMERIC(10,2) NOT NULL
+);
+
+CREATE TABLE stock_audit_logs (
+    id SERIAL PRIMARY KEY,
+    product_id INT REFERENCES products(id) ON DELETE CASCADE,
+    action VARCHAR(30) NOT NULL,
+    staff_name VARCHAR(80) NOT NULL,
+    changed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);</pre>
+        </div>
+        <div>
+          <div class="flex justify-between items-center mb-1.5">
+            <span class="font-sans font-bold text-crimson-400 uppercase">2. Zero-Setup Single-File FastAPI + WebSocket Server (main.py)</span>
+            <button onclick="copyCodeBlock('codePy')" class="px-2.5 py-1 rounded bg-obsidian-700 hover:bg-crimson-600 text-white font-sans text-[11px]">Copy Python</button>
+          </div>
+          <pre id="codePy" class="p-3.5 rounded-xl bg-obsidian-950 border border-white/10 overflow-x-auto text-[11px] leading-relaxed">from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from typing import List, Optional, Dict, Any
+import json, os
+from datetime import datetime
+
+app = FastAPI(title="ZAIQA POS Real-Time Sync Server")
+DATA_FILE = os.path.join(os.path.dirname(__file__), "zaiqa_live_state.json")
+
+def load_state() -> Dict[str, Any]:
+    if os.path.exists(DATA_FILE):
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {"products": [], "orders": [], "expenses": [], "stockAuditLogs": [], "nextToken": 101}
+
+def save_state(state: Dict[str, Any]) -> None:
+    with open(DATA_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2, ensure_ascii=False)
+
+class ConnectionManager:
+    def __init__(self):
+        self.active: List[WebSocket] = []
+    async def connect(self, ws: WebSocket):
+        await ws.accept()
+        self.active.append(ws)
+    def disconnect(self, ws: WebSocket):
+        if ws in self.active:
+            self.active.remove(ws)
+    async def broadcast(self, message: dict):
+        payload = json.dumps(message, ensure_ascii=False)
+        for conn in list(self.active):
+            try:
+                await conn.send_text(payload)
+            except Exception:
+                self.disconnect(conn)
+
+manager = ConnectionManager()
+
+class StockOutPayload(BaseModel):
+    isOutOfStock: bool
+    staff_name: Optional[str] = "Kitchen Staff"
+
+class StatePushPayload(BaseModel):
+    state: Dict[str, Any]
+    source: Optional[str] = "device"
+
+@app.get("/")
+def serve_index():
+    html_path = os.path.join(os.path.dirname(__file__), "index.html")
+    if os.path.exists(html_path):
+        return FileResponse(html_path)
+    return {"status": "ZAIQA backend running. Place index.html in the same folder."}
+
+@app.get("/api/state")
+def get_state():
+    return load_state()
+
+@app.post("/api/state")
+async def replace_state(payload: StatePushPayload):
+    save_state(payload.state)
+    await manager.broadcast({"type": "STATE_UPDATED", "state": payload.state, "source": payload.source})
+    return {"ok": True}
+
+@app.patch("/api/products/{product_id}/stock-out")
+async def toggle_stock_out(product_id: int, payload: StockOutPayload):
+    state = load_state()
+    now_str = datetime.now().strftime("%I:%M:%S %p")
+    for p in state.get("products", []):
+        if p["id"] == product_id:
+            p["isOutOfStock"] = payload.isOutOfStock
+            p["updatedBy"] = payload.staff_name or "Kitchen Staff"
+            p["updatedAt"] = now_str
+            state.setdefault("stockAuditLogs", []).insert(0, {
+                "id": int(datetime.now().timestamp() * 1000),
+                "itemName": p["name"],
+                "action": "OUT OF STOCK" if payload.isOutOfStock else "RESTOCKED / AVAILABLE",
+                "staff": p["updatedBy"],
+                "time": now_str
+            })
+            save_state(state)
+            await manager.broadcast({"type": "STATE_UPDATED", "state": state})
+            return {"ok": True, "product": p}
+    raise HTTPException(404, "Product not found")
+
+@app.post("/api/reset-day")
+async def reset_day():
+    state = load_state()
+    state["orders"] = []
+    state["expenses"] = []
+    state["stockAuditLogs"] = []
+    state["nextToken"] = 101
+    for p in state.get("products", []):
+        p["isOutOfStock"] = False
+    save_state(state)
+    await manager.broadcast({"type": "STATE_UPDATED", "state": state, "source": "reset-day"})
+    return {"ok": True}
+
+@app.websocket("/ws/sync")
+async def websocket_endpoint(ws: WebSocket):
+    await manager.connect(ws)
+    try:
+        while True:
+            await ws.receive_text()
+    except WebSocketDisconnect:
+        manager.disconnect(ws)</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIDDEN THERMAL KOT PRINT AREA -->
+  <div id="printArea" class="hidden"></div>
+
+  <!-- ==================== APPLICATION LOGIC & REAL-TIME SYNC ENGINE ==================== -->
+  <script>
+    /**
+     * ZAIQA POS & MANAGEMENT ENGINE
+     * Supports live multi-device synchronization via FastAPI + WebSockets (/api/state & /ws/sync)
+     * with automatic fallback to BroadcastChannel + LocalStorage when run standalone.
+     */
+    const STORAGE_KEY = 'zaiqa_pos_live_state_v1';
+    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('zaiqa_live_sync') : null;
+    const isHttpHosted = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    let syncSocket = null;
+    let backendConnected = false;
+
+    // Initial Authentic Kerala Snack Shop Seed Data
+    const DEFAULT_STATE = {
+      activeStaff: 'Chef Faisal',
+      nextToken: 106,
+      products: [
+        { id: 1, name: 'Pazham Pori', category: 'Kerala Snacks', cost: 8, price: 20, stock: 34, isOutOfStock: false, emoji: '🍌', image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=400&q=80' },
+        { id: 2, name: 'Chicken Shawarma Roll', category: 'Rolls & Puffs', cost: 45, price: 90, stock: 18, isOutOfStock: false, emoji: '🌯', image: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=400&q=80' },
+        { id: 3, name: 'Unnakkaya', category: 'Kerala Snacks', cost: 12, price: 25, stock: 14, isOutOfStock: false, emoji: '🥟', image: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=400&q=80' },
+        { id: 4, name: 'Parippu Vada', category: 'Kerala Snacks', cost: 6, price: 15, stock: 42, isOutOfStock: false, emoji: '🥯', image: 'https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=400&q=80' },
+        { id: 5, name: 'Egg Puffs (Mutta Puffs)', category: 'Rolls & Puffs', cost: 11, price: 25, stock: 22, isOutOfStock: false, emoji: '🥐', image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80' },
+        { id: 6, name: 'Veg Samosa (2 Pcs)', category: 'Kerala Snacks', cost: 9, price: 20, stock: 30, isOutOfStock: false, emoji: '🔺', image: 'https://images.unsplash.com/photo-1601050690117-94f5f6fa8bd7?auto=format&fit=crop&w=400&q=80' },
+        { id: 7, name: 'Malabar Masala Chai', category: 'Beverages', cost: 6, price: 15, stock: 80, isOutOfStock: false, emoji: '☕', image: 'https://images.unsplash.com/photo-1571934811356-5cc061b6821f?auto=format&fit=crop&w=400&q=80' },
+        { id: 8, name: 'Fresh Lime Mint Cooler', category: 'Beverages', cost: 10, price: 30, stock: 25, isOutOfStock: false, emoji: '🍹', image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80' },
+        { id: 9, name: 'Beef Cutlet', category: 'Kerala Snacks', cost: 14, price: 30, stock: 4, isOutOfStock: false, emoji: '🧆', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=400&q=80' },
+        { id: 10, name: 'Cold Coffee Shake', category: 'Beverages', cost: 22, price: 60, stock: 16, isOutOfStock: true, emoji: '🥤', image: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=400&q=80' }
+      ],
+      orders: [
+        {
+          id: 'ORD-101',
+          token: 101,
+          customerName: 'Ameer Khan',
+          items: [{ productId: 1, name: 'Pazham Pori', qty: 3, price: 20, cost: 8 }, { productId: 7, name: 'Malabar Masala Chai', qty: 2, price: 15, cost: 6 }],
+          total: 90,
+          costTotal: 36,
+          payment: 'UPI',
+          status: 'Completed',
+          timestamp: new Date(Date.now() - 3600 * 1000 * 2).toISOString()
+        },
+        {
+          id: 'ORD-102',
+          token: 102,
+          customerName: 'Sneha Menon',
+          items: [{ productId: 2, name: 'Chicken Shawarma Roll', qty: 2, price: 90, cost: 45 }, { productId: 8, name: 'Fresh Lime Mint Cooler', qty: 2, price: 30, cost: 10 }],
+          total: 240,
+          costTotal: 110,
+          payment: 'Cash',
+          status: 'Completed',
+          timestamp: new Date(Date.now() - 3600 * 1000 * 1.3).toISOString()
+        },
+        {
+          id: 'ORD-103',
+          token: 103,
+          customerName: 'Muhammed Roshan',
+          items: [{ productId: 3, name: 'Unnakkaya', qty: 4, price: 25, cost: 12 }, { productId: 7, name: 'Malabar Masala Chai', qty: 3, price: 15, cost: 6 }],
+          total: 145,
+          costTotal: 66,
+          payment: 'UPI',
+          status: 'Ready',
+          timestamp: new Date(Date.now() - 1000 * 60 * 14).toISOString()
+        },
+        {
+          id: 'ORD-104',
+          token: 104,
+          customerName: 'Lakshmi Nair',
+          items: [{ productId: 5, name: 'Egg Puffs (Mutta Puffs)', qty: 2, price: 25, cost: 11 }, { productId: 4, name: 'Parippu Vada', qty: 4, price: 15, cost: 6 }],
+          total: 110,
+          costTotal: 46,
+          payment: 'Card',
+          status: 'Preparing',
+          timestamp: new Date(Date.now() - 1000 * 60 * 6).toISOString()
+        },
+        {
+          id: 'ORD-105',
+          token: 105,
+          customerName: 'Jithin Das',
+          items: [{ productId: 2, name: 'Chicken Shawarma Roll', qty: 1, price: 90, cost: 45 }, { productId: 6, name: 'Veg Samosa (2 Pcs)', qty: 2, price: 20, cost: 9 }],
+          total: 130,
+          costTotal: 63,
+          payment: 'Unpaid',
+          status: 'Preparing',
+          timestamp: new Date(Date.now() - 1000 * 60 * 2).toISOString()
+        }
+      ],
+      expenses: [
+        { id: 1, description: 'Sunflower Frying Oil (5L Can)', amount: 640, date: new Date().toISOString().split('T')[0] },
+        { id: 2, description: 'Fresh Milk, Tea Powder & Ginger', amount: 320, date: new Date().toISOString().split('T')[0] },
+        { id: 3, description: 'Nendran Bananas & Maida Flour', amount: 450, date: new Date().toISOString().split('T')[0] }
+      ],
+      stockAuditLogs: [
+        { id: 1, itemName: 'Cold Coffee Shake', action: 'OUT OF STOCK', staff: 'Chef Faisal', time: '05:40 PM' }
+      ]
+    };
+
+    // Load or initialize centralized state
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_STATE));
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+        return JSON.parse(raw);
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    let appState = loadState();
+    let cart = []; // Local terminal cart
+    let selectedCategory = 'All';
+    let selectedPayment = 'Cash';
+    let reportPeriod = 'daily';
+
+    function updateSyncBadge(connected, labelText) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncLabel');
+      const box = document.getElementById('syncIndicator');
+      if (!dot || !label || !box) return;
+      label.textContent = labelText;
+      if (connected) {
+        box.className = 'hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-obsidian-850 border border-emerald-500/40 text-xs';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+        label.className = 'text-emerald-400 font-semibold';
+      } else {
+        box.className = 'hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-obsidian-850 border border-amber-500/30 text-xs';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.className = 'text-amber-300 font-semibold';
+      }
+    }
+
+    // Initialize FastAPI + WebSocket connection when served via HTTP/HTTPS
+    async function initBackendSync() {
+      if (!isHttpHosted) {
+        updateSyncBadge(false, 'Same-Browser Tab Sync');
+        return;
+      }
+      try {
+        const res = await fetch('/api/state');
+        if (res.ok) {
+          const remoteState = await res.json();
+          if (remoteState && Array.isArray(remoteState.products) && remoteState.products.length > 0) {
+            appState = remoteState;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            renderAll();
+          } else {
+            // Seed empty backend with initial menu
+            await fetch('/api/state', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ state: appState, source: 'seed' })
+            });
+          }
+          backendConnected = true;
+          connectWebSocket();
+        } else {
+          updateSyncBadge(false, 'Same-Browser Tab Sync');
+        }
+      } catch (err) {
+        backendConnected = false;
+        updateSyncBadge(false, 'Same-Browser Tab Sync');
+      }
+    }
+
+    function connectWebSocket() {
+      if (!isHttpHosted) return;
+      const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      try {
+        syncSocket = new WebSocket(`${wsProto}//${window.location.host}/ws/sync`);
+        syncSocket.onopen = () => {
+          backendConnected = true;
+          updateSyncBadge(true, 'Live Multi-Device Sync (WebSocket)');
+        };
+        syncSocket.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            const incomingState = msg.state;
+            if (incomingState && Array.isArray(incomingState.products)) {
+              appState = incomingState;
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+              if (msg.source === 'reset-day') {
+                cart = [];
+                const tok = document.getElementById('posTokenNumber');
+                if (tok) tok.value = appState.nextToken || 101;
+                showToast('🔄 Day Reset Synced', 'Orders, expenses, and stock-out statuses were cleared.', 'info');
+              }
+              renderAll();
+            }
+          } catch (e) {}
+        };
+        syncSocket.onclose = () => {
+          backendConnected = false;
+          updateSyncBadge(false, 'Reconnecting Multi-Device Sync...');
+          setTimeout(connectWebSocket, 3000);
+        };
+      } catch (e) {
+        updateSyncBadge(false, 'Same-Browser Tab Sync');
+      }
+    }
+
+    // Broadcast changes immediately to FastAPI server + all open tabs/windows
+    async function commitState(eventMessage = null) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      if (syncChannel) {
+        syncChannel.postMessage({ type: 'STATE_SYNC', state: appState, eventMessage });
+      }
+      renderAll();
+
+      if (isHttpHosted) {
+        try {
+          await fetch('/api/state', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state: appState, source: 'terminal' })
+          });
+        } catch (e) {
+          // Offline / local fallback already saved
+        }
+      }
+    }
+
+    // Listen for live sync messages from other windows (e.g., Kitchen -> Cashier)
+    if (syncChannel) {
+      syncChannel.onmessage = (event) => {
+        if (event.data && event.data.type === 'STATE_SYNC') {
+          appState = event.data.state;
+          if (event.data.eventMessage) {
+            showToast(event.data.eventMessage.title, event.data.eventMessage.body, event.data.eventMessage.type);
+          }
+          renderAll();
+        }
+      };
+    }
+
+    // Fallback storage listener across windows
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        appState = JSON.parse(e.newValue);
+        renderAll();
+      }
+    });
+
+    // ==================== NAVIGATION & UTILITIES ====================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-crimson-600 text-white shadow-lg';
+        } else {
+          btn.className = 'nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-obsidian-800 text-zinc-300 hover:bg-obsidian-700';
+        }
+      });
+      renderAll();
+    }
+
+    function showToast(title, body, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        danger: 'bg-rose-950 border-rose-500 text-rose-100',
+        success: 'bg-emerald-950 border-emerald-500 text-emerald-100',
+        info: 'bg-obsidian-850 border-crimson-500 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto p-3.5 rounded-xl border-l-4 shadow-2xl backdrop-blur-md transition-all ${colors[type] || colors.info}`;
+      el.innerHTML = `<div class="font-bold text-xs">${title}</div><div class="text-[11px] opacity-90 mt-0.5">${body}</div>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 4000);
+    }
+
+    function formatCurrency(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function formatTime(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function openNewDeviceWindow() {
+      window.open(window.location.href, '_blank', 'noopener');
+      showToast('🖥️ Multi-Device Window Opened', 'Switch one window to Kitchen KOT and the other to Cashier POS to test instant stock-out sync!', 'info');
+    }
+
+    // ==================== SAFE RESET DAY HANDLERS ====================
+    function openResetDayModal() {
+      document.getElementById('resetDayModal').classList.remove('hidden');
+    }
+
+    function closeResetDayModal() {
+      document.getElementById('resetDayModal').classList.add('hidden');
+    }
+
+    async function confirmResetDay() {
+      closeResetDayModal();
+
+      // Reset orders, expenses, audit logs, token counter, and temporary stock-out toggles
+      // while preserving product catalog, prices, cost prices, and inventory quantities
+      appState.orders = [];
+      appState.expenses = [];
+      appState.stockAuditLogs = [];
+      appState.nextToken = 101;
+      appState.products.forEach(p => {
+        p.isOutOfStock = false;
+      });
+      cart = [];
+
+      const tokenInput = document.getElementById('posTokenNumber');
+      if (tokenInput) tokenInput.value = 101;
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      if (syncChannel) {
+        syncChannel.postMessage({
+          type: 'STATE_SYNC',
+          state: appState,
+          eventMessage: {
+            title: '🔄 Day Reset Complete',
+            body: 'Orders, expenses & stock-out flags cleared across all screens.',
+            type: 'info'
+          }
+        });
+      }
+
+      if (isHttpHosted) {
+        try {
+          await fetch('/api/reset-day', { method: 'POST' });
+        } catch (e) {}
+      }
+
+      renderAll();
+      showToast('🔄 Day Reset Complete', 'Today’s orders & expenses cleared; all menu items marked available.', 'success');
+    }
+
+    // ==================== 1. MAIN DASHBOARD RENDERER ====================
+    function renderDashboard() {
+      const todayStr = new Date().toISOString().split('T')[0];
+      const todaysOrders = appState.orders.filter(o => o.timestamp.startsWith(todayStr));
+      const totalOrders = todaysOrders.length;
+      const totalRevenue = todaysOrders.reduce((sum, o) => sum + o.total, 0);
+      const totalCOGS = todaysOrders.reduce((sum, o) => sum + (o.costTotal || 0), 0);
+      const todaysExpenses = appState.expenses
+        .filter(e => e.date === todayStr)
+        .reduce((sum, e) => sum + Number(e.amount), 0);
+      const netProfit = totalRevenue - totalCOGS - todaysExpenses;
+      const preparingCount = appState.orders.filter(o => o.status === 'Preparing').length;
+      const readyCount = appState.orders.filter(o => o.status === 'Ready').length;
+
+      const kpis = [
+        { label: "Today's Sales", value: formatCurrency(totalRevenue), sub: `${totalOrders} orders placed`, accent: 'text-white', border: 'border-white/10' },
+        { label: "Total Orders", value: totalOrders, sub: 'Active & completed', accent: 'text-crimson-400', border: 'border-crimson-500/30' },
+        { label: "Total Revenue", value: formatCurrency(totalRevenue), sub: 'Gross counter intake', accent: 'text-white', border: 'border-white/10' },
+        { label: "Total Expenses", value: formatCurrency(todaysExpenses), sub: 'Daily operational cost', accent: 'text-amber-400', border: 'border-amber-500/30' },
+        { label: "Net Profit", value: formatCurrency(netProfit), sub: 'Rev - COGS - Exp', accent: netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400', border: 'border-emerald-500/30' },
+        { label: "Orders Preparing", value: preparingCount, sub: 'In Kitchen KOT', accent: 'text-amber-300', border: 'border-amber-500/30' },
+        { label: "Orders Ready", value: readyCount, sub: 'At Pickup Counter', accent: 'text-emerald-300', border: 'border-emerald-500/30' }
+      ];
+
+      document.getElementById('dashboardKpis').innerHTML = kpis.map(k => `
+        <div class="bg-obsidian-850 border ${k.border} rounded-2xl p-4 flex flex-col justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">${k.label}</span>
+          <div class="font-mono text-xl sm:text-2xl font-black ${k.accent} my-1.5">${k.value}</div>
+          <span class="text-[11px] text-zinc-500">${k.sub}</span>
+        </div>
+      `).join('');
+
+      // Hourly Chart
+      const slots = [
+        { label: '10 AM', rev: 320, prof: 165 },
+        { label: '12 PM', rev: 580, prof: 290 },
+        { label: '02 PM', rev: 440, prof: 210 },
+        { label: '04 PM', rev: 890, prof: 470 },
+        { label: '06 PM', rev: Math.max(650, totalRevenue), prof: Math.max(310, Math.round(totalRevenue * 0.52)) },
+        { label: '08 PM', rev: 760, prof: 390 }
+      ];
+      const maxVal = Math.max(...slots.map(s => s.rev), 100);
+      document.getElementById('dashboardChartContainer').innerHTML = slots.map(s => {
+        const revH = Math.round((s.rev / maxVal) * 165);
+        const profH = Math.round((s.prof / maxVal) * 165);
+        return `
+          <div class="flex-1 flex flex-col items-center gap-1.5">
+            <div class="w-full flex items-end justify-center gap-1.5 h-44">
+              <div style="height:${revH}px" title="Revenue: ₹${s.rev}" class="w-3.5 sm:w-5 rounded-t-md bg-gradient-to-t from-crimson-800 to-crimson-500 transition-all duration-500"></div>
+              <div style="height:${profH}px" title="Profit: ₹${s.prof}" class="w-3.5 sm:w-5 rounded-t-md bg-gradient-to-t from-emerald-800 to-emerald-400 transition-all duration-500"></div>
+            </div>
+            <span class="text-[10px] font-mono text-zinc-400">${s.label}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Top Selling Items
+      const itemSalesMap = {};
+      appState.orders.forEach(ord => {
+        ord.items.forEach(it => {
+          if (!itemSalesMap[it.name]) itemSalesMap[it.name] = { name: it.name, qty: 0, rev: 0 };
+          itemSalesMap[it.name].qty += it.qty;
+          itemSalesMap[it.name].rev += it.qty * it.price;
+        });
+      });
+      const topList = Object.values(itemSalesMap).sort((a, b) => b.qty - a.qty).slice(0, 4);
+      document.getElementById('dashboardTopItems').innerHTML = topList.map((item, idx) => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-obsidian-900 border border-white/5">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-crimson-600/20 text-crimson-400 font-mono text-xs font-bold flex items-center justify-center">#${idx + 1}</span>
+            <span class="text-xs sm:text-sm font-semibold text-white">${item.name}</span>
+          </div>
+          <div class="text-right">
+            <div class="font-mono text-xs font-bold text-emerald-400">${formatCurrency(item.rev)}</div>
+            <div class="text-[10px] text-zinc-400">${item.qty} sold</div>
+          </div>
+        </div>
+      `).join('');
+
+      // Stock Out Watch
+      const outItems = appState.products.filter(p => p.isOutOfStock);
+      document.getElementById('dashboardStockOutList').innerHTML = outItems.length
+        ? outItems.map(p => `<span class="px-2.5 py-1 rounded-lg bg-rose-950 border border-rose-500/50 text-rose-300 text-xs font-bold">🚫 ${p.name}</span>`).join('')
+        : `<span class="text-xs text-emerald-400 font-medium">✅ All snack items are currently available.</span>`;
+
+      // Recent Orders Table
+      const statusBadge = {
+        Preparing: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        Ready: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        Completed: 'bg-zinc-700/40 text-zinc-300 border-zinc-600/40'
+      };
+      document.getElementById('dashboardRecentOrders').innerHTML = [...appState.orders].reverse().slice(0, 8).map(o => `
+        <tr class="hover:bg-white/[0.02]">
+          <td class="py-3 px-4 font-mono font-extrabold text-crimson-400">#${o.token}</td>
+          <td class="py-3 px-4 font-semibold text-white">${o.customerName}</td>
+          <td class="py-3 px-4 text-xs text-zinc-300">${o.items.map(i => `${i.qty}× ${i.name}`).join(', ')}</td>
+          <td class="py-3 px-4 font-mono font-bold text-white">${formatCurrency(o.total)}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-obsidian-900 border border-white/10 text-zinc-300">${o.payment}</span></td>
+          <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${statusBadge[o.status] || ''}">${o.status}</span></td>
+          <td class="py-3 px-4 text-right font-mono text-xs text-zinc-400">${formatTime(o.timestamp)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== 2. CASHIER / POS SYSTEM ====================
+    function renderPOSMenu() {
+      const search = (document.getElementById('posSearchInput')?.value || '').toLowerCase();
+      const categories = ['All', ...new Set(appState.products.map(p => p.category))];
+
+      document.getElementById('posCategoryPills').innerHTML = categories.map(cat => `
+        <button onclick="selectedCategory='${cat}'; renderPOSMenu()" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${selectedCategory === cat ? 'bg-crimson-600 text-white' : 'bg-obsidian-900 text-zinc-400 hover:text-white'}">
+          ${cat}
+        </button>
+      `).join('');
+
+      const filtered = appState.products.filter(p => {
+        const matchesCat = selectedCategory === 'All' || p.category === selectedCategory;
+        const matchesSearch = p.name.toLowerCase().includes(search);
+        return matchesCat && matchesSearch;
+      });
+
+      document.getElementById('posMenuGrid').innerHTML = filtered.map(p => {
+        const isOut = p.isOutOfStock || p.stock <= 0;
+        const inCart = cart.find(c => c.productId === p.id);
+        return `
+          <div onclick="${isOut ? `notifyOutOfStockClick('${p.name}')` : `addToCart(${p.id})`}"
+               class="group relative rounded-2xl overflow-hidden border transition-all flex flex-col justify-between select-none
+               ${isOut
+                 ? 'bg-obsidian-900/70 border-rose-600/60 opacity-80 cursor-not-allowed'
+                 : 'bg-obsidian-850 border-white/10 hover:border-crimson-500 cursor-pointer hover:-translate-y-0.5 shadow-lg'}">
+            
+            <!-- OUT OF STOCK OVERLAY BADGE -->
+            ${p.isOutOfStock ? `
+              <div class="absolute inset-0 z-20 bg-black/70 backdrop-blur-[2px] flex flex-col items-center justify-center p-2 text-center">
+                <span class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-black text-xs tracking-wider uppercase shadow-lg border border-rose-300">
+                  OUT OF STOCK
+                </span>
+                <span class="text-[10px] text-rose-200 font-semibold mt-1.5">Marked by Kitchen</span>
+              </div>
+            ` : (p.stock <= 0 ? `
+              <div class="absolute inset-0 z-20 bg-black/70 flex items-center justify-center">
+                <span class="px-3 py-1 rounded-lg bg-zinc-700 text-white font-black text-xs uppercase">0 INVENTORY</span>
+              </div>
+            ` : '')}
+
+            <!-- Image Header -->
+            <div class="relative h-28 bg-obsidian-900 overflow-hidden">
+              <img src="${p.image || ''}" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              <div class="absolute inset-0 bg-gradient-to-t from-obsidian-900 via-transparent to-transparent"></div>
+              <span class="absolute top-2 left-2 text-lg bg-black/60 backdrop-blur-md w-8 h-8 rounded-lg flex items-center justify-center">${p.emoji || '🍽️'}</span>
+              <span class="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold ${p.stock <= 5 ? 'bg-amber-500 text-black' : 'bg-black/70 text-zinc-300'}">
+                Stock: ${p.stock}
+              </span>
+              ${inCart ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-crimson-600 text-white font-mono text-xs font-black shadow">In Cart: ${inCart.qty}</span>` : ''}
+            </div>
+
+            <!-- Item Details -->
+            <div class="p-3 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">${p.category}</div>
+                <h4 class="font-bold text-sm text-white leading-snug mt-0.5">${p.name}</h4>
+              </div>
+              <div class="flex items-center justify-between mt-3 pt-2 border-t border-white/5">
+                <span class="font-mono font-black text-base text-crimson-400">${formatCurrency(p.price)}</span>
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg ${isOut ? 'bg-rose-950 text-rose-400' : 'bg-crimson-600/20 text-crimson-300 group-hover:bg-crimson-600 group-hover:text-white transition'}">
+                  ${isOut ? 'Unavailable' : '+ Add'}
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function notifyOutOfStockClick(name) {
+      showToast('🚫 Item Unavailable', `"${name}" is currently marked OUT OF STOCK by the Kitchen.`, 'danger');
+    }
+
+    function addToCart(productId) {
+      const product = appState.products.find(p => p.id === productId);
+      if (!product || product.isOutOfStock) {
+        notifyOutOfStockClick(product ? product.name : 'Item');
+        return;
+      }
+      const existing = cart.find(c => c.productId === productId);
+      if (existing) {
+        if (existing.qty + 1 > product.stock) {
+          showToast('⚠️ Stock Limit Reached', `Only ${product.stock} units of ${product.name} left in inventory.`, 'danger');
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        if (product.stock < 1) {
+          showToast('⚠️ Out of Inventory', `0 units left for ${product.name}.`, 'danger');
+          return;
+        }
+        cart.push({ productId: product.id, qty: 1 });
+      }
+      renderPOSCart();
+      renderPOSMenu();
+    }
+
+    function updateCartQty(productId, delta) {
+      const idx = cart.findIndex(c => c.productId === productId);
+      if (idx === -1) return;
+      const product = appState.products.find(p => p.id === productId);
+      const nextQty = cart[idx].qty + delta;
+      if (nextQty <= 0) {
+        cart.splice(idx, 1);
+      } else if (product && nextQty > product.stock) {
+        showToast('⚠️ Stock Limit', `Maximum available stock is ${product.stock}.`, 'danger');
+        return;
+      } else {
+        cart[idx].qty = nextQty;
+      }
+      renderPOSCart();
+      renderPOSMenu();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderPOSCart();
+      renderPOSMenu();
+    }
+
+    function selectPayment(method) {
+      selectedPayment = method;
+      document.querySelectorAll('.pay-btn').forEach(btn => {
+        if (btn.dataset.pay === method) {
+          btn.className = 'pay-btn py-2 px-2 rounded-xl text-xs font-bold border bg-crimson-600 border-crimson-400 text-white shadow';
+        } else {
+          btn.className = 'pay-btn py-2 px-2 rounded-xl text-xs font-bold border bg-obsidian-900 border-white/10 text-zinc-300 hover:border-white/30';
+        }
+      });
+    }
+
+    function renderPOSCart() {
+      const tokenInput = document.getElementById('posTokenNumber');
+      if (tokenInput && !tokenInput.value) {
+        tokenInput.value = appState.nextToken;
+      }
+
+      const cartContainer = document.getElementById('posCartItems');
+      const alertBox = document.getElementById('posStockOutAlert');
+      const alertText = document.getElementById('posStockOutAlertText');
+      const confirmBtn = document.getElementById('posConfirmBtn');
+
+      // Check if any item in cart was marked OUT OF STOCK by the Kitchen
+      const outOfStockInCart = [];
+      let subtotal = 0;
+      let totalCount = 0;
+
+      if (cart.length === 0) {
+        cartContainer.innerHTML = `
+          <div class="py-10 text-center text-zinc-500 text-xs border border-dashed border-white/10 rounded-xl">
+            Tap any snack item on the left to build an order
+          </div>
+        `;
+      } else {
+        cartContainer.innerHTML = cart.map(item => {
+          const prod = appState.products.find(p => p.id === item.productId);
+          if (!prod) return '';
+          if (prod.isOutOfStock) {
+            outOfStockInCart.push(prod.name);
+          }
+          const lineTotal = prod.price * item.qty;
+          subtotal += lineTotal;
+          totalCount += item.qty;
+
+          return `
+            <div class="p-3 rounded-xl border flex items-center justify-between gap-2 ${prod.isOutOfStock ? 'bg-rose-950/70 border-rose-500' : 'bg-obsidian-900 border-white/10'}">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold text-xs sm:text-sm text-white truncate">${prod.name}</span>
+                  ${prod.isOutOfStock ? `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-[9px] font-black text-white uppercase">OUT OF STOCK</span>` : ''}
+                </div>
+                <div class="text-[11px] font-mono text-zinc-400">${formatCurrency(prod.price)} × ${item.qty} = <strong class="text-white">${formatCurrency(lineTotal)}</strong></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="updateCartQty(${prod.id}, -1)" class="w-7 h-7 rounded-lg bg-obsidian-800 hover:bg-rose-600 text-white font-bold text-sm flex items-center justify-center">−</button>
+                <span class="w-6 text-center font-mono text-xs font-bold text-white">${item.qty}</span>
+                <button onclick="updateCartQty(${prod.id}, 1)" ${prod.isOutOfStock ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-obsidian-800 hover:bg-emerald-600 disabled:opacity-30 text-white font-bold text-sm flex items-center justify-center">+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('posTotalCount').textContent = totalCount;
+      document.getElementById('posSubtotal').textContent = formatCurrency(subtotal);
+      document.getElementById('posGrandTotal').textContent = formatCurrency(subtotal);
+
+      // Enforce checkout block if any cart item is marked Out of Stock
+      if (outOfStockInCart.length > 0) {
+        alertBox.classList.remove('hidden');
+        alertText.textContent = `Please remove "${outOfStockInCart.join(', ')}" from the cart before confirming this order.`;
+        confirmBtn.disabled = true;
+      } else {
+        alertBox.classList.add('hidden');
+        confirmBtn.disabled = cart.length === 0;
+      }
+    }
+
+    function confirmPOSOrder() {
+      if (cart.length === 0) return;
+
+      // Double-check live stock-out status right before checkout
+      const blocked = cart.map(c => appState.products.find(p => p.id === c.productId)).filter(p => !p || p.isOutOfStock);
+      if (blocked.length > 0) {
+        renderPOSCart();
+        showToast('🚨 Checkout Blocked', 'An item in your cart was just marked OUT OF STOCK by the Kitchen!', 'danger');
+        return;
+      }
+
+      const customerNameInput = document.getElementById('posCustomerName');
+      const tokenInput = document.getElementById('posTokenNumber');
+      const customerName = customerNameInput.value.trim() || 'Walk-in Guest';
+      const tokenNumber = parseInt(tokenInput.value, 10) || appState.nextToken;
+
+      let total = 0;
+      let costTotal = 0;
+      const orderItems = [];
+
+      cart.forEach(c => {
+        const prod = appState.products.find(p => p.id === c.productId);
+        prod.stock = Math.max(0, prod.stock - c.qty);
+        total += prod.price * c.qty;
+        costTotal += prod.cost * c.qty;
+        orderItems.push({
+          productId: prod.id,
+          name: prod.name,
+          qty: c.qty,
+          price: prod.price,
+          cost: prod.cost
+        });
+      });
+
+      const newOrder = {
+        id: 'ORD-' + Date.now().toString().slice(-5),
+        token: tokenNumber,
+        customerName,
+        items: orderItems,
+        total,
+        costTotal,
+        payment: selectedPayment,
+        status: 'Preparing',
+        timestamp: new Date().toISOString()
+      };
+
+      appState.orders.push(newOrder);
+      appState.nextToken = tokenNumber + 1;
+
+      // Reset POS form
+      cart = [];
+      customerNameInput.value = '';
+      tokenInput.value = appState.nextToken;
+
+      commitState({
+        title: `🔥 New KOT #${tokenNumber} Sent!`,
+        body: `${customerName} • ${orderItems.length} item(s) • ${formatCurrency(total)}`,
+        type: 'success'
+      });
+      showToast(`✅ Order #${tokenNumber} Confirmed`, `Sent directly to Kitchen KOT for ${customerName}.`, 'success');
+    }
+
+    // ==================== 3. KITCHEN KOT & STOCK-OUT SYSTEM ====================
+    function updateActiveStaff(staffName) {
+      appState.activeStaff = staffName;
+      commitState();
+    }
+
+    function toggleKitchenStockOut(productId) {
+      const prod = appState.products.find(p => p.id === productId);
+      if (!prod) return;
+      prod.isOutOfStock = !prod.isOutOfStock;
+      const staff = appState.activeStaff || 'Kitchen Staff';
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      appState.stockAuditLogs.unshift({
+        id: Date.now(),
+        itemName: prod.name,
+        action: prod.isOutOfStock ? 'OUT OF STOCK' : 'RESTOCKED / AVAILABLE',
+        staff,
+        time: timeStr
+      });
+
+      const msg = prod.isOutOfStock
+        ? { title: `🚨 STOCK-OUT: ${prod.name}`, body: `Marked OUT OF STOCK by ${staff}. Cashier POS locked immediately.`, type: 'danger' }
+        : { title: `✅ RESTOCKED: ${prod.name}`, body: `Marked AVAILABLE by ${staff}. Enabled on Cashier POS.`, type: 'success' };
+
+      if (isHttpHosted) {
+        fetch(`/api/products/${productId}/stock-out`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ isOutOfStock: prod.isOutOfStock, staff_name: staff })
+        }).catch(() => {});
+      }
+
+      commitState(msg);
+      showToast(msg.title, msg.body, msg.type);
+    }
+
+    function updateOrderStatus(orderId, newStatus) {
+      const order = appState.orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.status = newStatus;
+      commitState({
+        title: `Token #${order.token} → ${newStatus}`,
+        body: `Customer: ${order.customerName}`,
+        type: newStatus === 'Ready' ? 'success' : 'info'
+      });
+    }
+
+    function printKOT(orderId) {
+      const order = appState.orders.find(o => o.id === orderId);
+      if (!order) return;
+      const printArea = document.getElementById('printArea');
+      printArea.classList.remove('hidden');
+      printArea.innerHTML = `
+        <div style="font-family: monospace; color: #000; background: #fff; padding: 10px;">
+          <h2 style="text-align:center; margin:0; font-size:20px;">ZAIQA SNACK SHOP</h2>
+          <p style="text-align:center; margin:2px 0 8px; font-size:11px;">KITCHEN ORDER TICKET (KOT)</p>
+          <hr/>
+          <div style="font-size:24px; font-weight:900; text-align:center; margin:6px 0;">TOKEN #${order.token}</div>
+          <div style="font-size:15px; font-weight:900; color:#000000; background:#eee; padding:4px 6px;">CUSTOMER: ${order.customerName}</div>
+          <div style="font-size:11px; margin:4px 0;">Time: ${formatTime(order.timestamp)} | Pay: ${order.payment}</div>
+          <hr/>
+          <table style="width:100%; font-size:13px; border-collapse:collapse;">
+            ${order.items.map(i => `<tr><td style="padding:4px 0; font-weight:bold;">${i.qty} x ${i.name}</td></tr>`).join('')}
+          </table>
+          <hr/>
+          <p style="text-align:center; font-size:10px;">*** ZAIQA LIVE KITCHEN ***</p>
+        </div>
+      `;
+      window.print();
+      setTimeout(() => printArea.classList.add('hidden'), 500);
+    }
+
+    function renderKitchen() {
+      const staffSelect = document.getElementById('kitchenStaffSelect');
+      if (staffSelect) staffSelect.value = appState.activeStaff || 'Chef Faisal';
+
+      const activeOrders = appState.orders.filter(o => o.status === 'Preparing' || o.status === 'Ready');
+      const prepCount = activeOrders.filter(o => o.status === 'Preparing').length;
+      const readyCount = activeOrders.filter(o => o.status === 'Ready').length;
+
+      document.getElementById('kotPreparingCount').textContent = prepCount;
+      document.getElementById('kotReadyCount').textContent = readyCount;
+
+      const grid = document.getElementById('kitchenOrdersGrid');
+      if (activeOrders.length === 0) {
+        grid.innerHTML = `
+          <div class="md:col-span-2 p-12 rounded-2xl bg-obsidian-850 border border-dashed border-white/15 text-center space-y-2">
+            <div class="text-4xl">👨‍🍳</div>
+            <h4 class="font-bold text-white">No Active Kitchen Tickets</h4>
+            <p class="text-xs text-zinc-400">New orders placed in the Cashier POS will pop up here instantaneously.</p>
+          </div>
+        `;
+      } else {
+        grid.innerHTML = activeOrders.map(o => {
+          const isReady = o.status === 'Ready';
+          return `
+            <div class="rounded-2xl overflow-hidden border-2 ${isReady ? 'border-emerald-500 bg-obsidian-850' : 'border-crimson-600 bg-obsidian-850'} shadow-xl flex flex-col justify-between">
+              <div>
+                <!-- KOT Top Banner with Large Token & STRICT BLACK FONT Customer Name -->
+                <div class="p-3.5 ${isReady ? 'bg-emerald-400' : 'bg-amber-300'} flex items-center justify-between gap-2">
+                  <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-black/80 block">CUSTOMER NAME</span>
+                    <!-- MANDATORY BLACK FONT (#000000) FOR CUSTOMER NAME -->
+                    <div class="text-lg sm:text-xl font-black tracking-tight" style="color: #000000 !important;">
+                      ${o.customerName}
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-[10px] font-black uppercase text-black/80 block">TOKEN</span>
+                    <span class="font-mono text-3xl font-black leading-none" style="color: #000000 !important;">#${o.token}</span>
+                  </div>
+                </div>
+
+                <!-- Order Metadata -->
+                <div class="px-4 py-2 bg-obsidian-900 border-b border-white/10 flex items-center justify-between text-xs">
+                  <span class="font-mono text-zinc-300">🕒 ${formatTime(o.timestamp)}</span>
+                  <span class="px-2 py-0.5 rounded font-bold ${isReady ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                    ${o.status.toUpperCase()}
+                  </span>
+                  <span class="font-bold text-zinc-400">${o.payment}</span>
+                </div>
+
+                <!-- Ordered Food Items -->
+                <div class="p-4 space-y-2">
+                  ${o.items.map(it => `
+                    <div class="flex items-center justify-between p-2 rounded-xl bg-obsidian-900/90 border border-white/5">
+                      <span class="font-bold text-sm text-white">${it.name}</span>
+                      <span class="px-2.5 py-0.5 rounded-lg bg-crimson-600 text-white font-mono font-black text-sm">× ${it.qty}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- Kitchen Action Controls -->
+              <div class="p-3.5 bg-obsidian-900/90 border-t border-white/10 grid grid-cols-12 gap-2">
+                ${!isReady ? `
+                  <button onclick="updateOrderStatus('${o.id}', 'Ready')" class="col-span-8 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wide transition">
+                    ✅ Mark Ready
+                  </button>
+                ` : `
+                  <button onclick="updateOrderStatus('${o.id}', 'Completed')" class="col-span-8 py-2.5 px-3 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white font-extrabold text-xs uppercase tracking-wide transition">
+                    🤝 Handed Over / Complete
+                  </button>
+                `}
+                <button onclick="printKOT('${o.id}')" class="col-span-4 py-2.5 px-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-white/10 text-zinc-200 font-bold text-xs flex items-center justify-center gap-1">
+                  🖨️ Print
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Kitchen Stock-Out Control Panel
+      const outItems = appState.products.filter(p => p.isOutOfStock);
+      document.getElementById('kitchenOutOfStockSummary').innerHTML = outItems.length
+        ? `<div class="font-bold text-rose-300 mb-1">🚫 Currently Out of Stock (${outItems.length}):</div>
+           <div class="flex flex-wrap gap-1.5">${outItems.map(i => `<span class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold text-[11px]">${i.name}</span>`).join('')}</div>`
+        : `<span class="text-emerald-300 font-bold">✅ All items are currently LIVE & AVAILABLE on Cashier POS.</span>`;
+
+      document.getElementById('kitchenStockToggleList').innerHTML = appState.products.map(p => `
+        <div class="p-3 rounded-xl border flex items-center justify-between gap-2 transition ${p.isOutOfStock ? 'bg-rose-950/50 border-rose-500/60' : 'bg-obsidian-900 border-white/10'}">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-base">${p.emoji || '🍽️'}</span>
+              <span class="font-bold text-xs sm:text-sm text-white truncate">${p.name}</span>
+            </div>
+            <div class="text-[11px] text-zinc-400 ml-6">Inventory Qty: <strong class="text-zinc-200">${p.stock}</strong> • ${p.isOutOfStock ? '<span class="text-rose-400 font-bold">HIDDEN FROM POS</span>' : '<span class="text-emerald-400">Available</span>'}</div>
+          </div>
+          <button onclick="toggleKitchenStockOut(${p.id})"
+            class="px-3 py-2 rounded-xl font-extrabold text-[11px] uppercase tracking-wider whitespace-nowrap transition shadow
+            ${p.isOutOfStock
+              ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+              : 'bg-rose-600 hover:bg-rose-500 text-white'}">
+            ${p.isOutOfStock ? '♻️ Restock / Available' : '🚫 Out of Stock'}
+          </button>
+        </div>
+      `).join('');
+
+      document.getElementById('stockOutAuditLog').innerHTML = appState.stockAuditLogs.slice(0, 12).map(log => `
+        <div class="flex items-center justify-between gap-2 text-zinc-300 border-b border-white/5 pb-1">
+          <span>
+            <strong class="${log.action.includes('OUT') ? 'text-rose-400' : 'text-emerald-400'}">[${log.action}]</strong> ${log.itemName}
+          </span>
+          <span class="text-zinc-500 shrink-0">${log.staff} • ${log.time}</span>
+        </div>
+      `).join('');
+    }
+
+    // ==================== 4. PICKUP / DELIVERY SCREEN ====================
+    function renderPickup() {
+      const readyOrders = appState.orders.filter(o => o.status === 'Ready');
+      const prepOrders = appState.orders.filter(o => o.status === 'Preparing');
+
+      document.getElementById('pickupReadyCount').textContent = readyOrders.length;
+      document.getElementById('pickupPrepCount').textContent = prepOrders.length;
+
+      const readyGrid = document.getElementById('pickupReadyGrid');
+      if (readyOrders.length === 0) {
+        readyGrid.innerHTML = `
+          <div class="sm:col-span-2 p-12 rounded-2xl bg-obsidian-850 border border-dashed border-white/15 text-center text-zinc-400 text-sm">
+            No orders waiting at the pickup counter right now.
+          </div>
+        `;
+      } else {
+        readyGrid.innerHTML = readyOrders.map(o => `
+          <div class="rounded-2xl overflow-hidden bg-white border-4 border-emerald-500 shadow-2xl flex flex-col justify-between">
+            <div>
+              <div class="bg-emerald-500 px-5 py-3 flex items-center justify-between">
+                <span class="text-xs font-black uppercase tracking-widest text-black">READY FOR PICKUP</span>
+                <span class="font-mono text-3xl sm:text-4xl font-black text-black">#${o.token}</span>
+              </div>
+              <div class="p-5 space-y-3">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-600 block">CUSTOMER</span>
+                  <!-- MANDATORY STRICT BLACK FONT (#000000) -->
+                  <div class="text-2xl sm:text-3xl font-black tracking-tight" style="color: #000000 !important;">
+                    ${o.customerName}
+                  </div>
+                </div>
+                <div class="border-t border-zinc-200 pt-2.5 space-y-1">
+                  ${o.items.map(it => `
+                    <div class="flex justify-between text-sm font-bold" style="color: #000000 !important;">
+                      <span>${it.name}</span>
+                      <span class="font-mono">× ${it.qty}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+            <div class="p-3 bg-zinc-100 border-t border-zinc-200">
+              <button onclick="updateOrderStatus('${o.id}', 'Completed')" class="w-full py-3 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white font-black text-xs uppercase tracking-wider shadow transition">
+                ✔ Mark Completed & Handed Over
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const prepList = document.getElementById('pickupPreparingList');
+      prepList.innerHTML = prepOrders.length === 0
+        ? `<div class="p-6 rounded-2xl bg-obsidian-850 border border-white/10 text-center text-xs text-zinc-500">Kitchen queue clear</div>`
+        : prepOrders.map(o => `
+          <div class="rounded-2xl bg-amber-300 border-2 border-amber-500 p-4 flex items-center justify-between shadow-lg">
+            <div>
+              <span class="text-[10px] font-black uppercase text-black/75 block">PREPARING</span>
+              <!-- MANDATORY STRICT BLACK FONT (#000000) -->
+              <div class="text-lg font-black" style="color: #000000 !important;">${o.customerName}</div>
+              <div class="text-xs font-bold text-black/80 mt-0.5">${o.items.length} item(s) • ${formatTime(o.timestamp)}</div>
+            </div>
+            <div class="font-mono text-3xl font-black px-3 py-1.5 rounded-xl bg-black/10" style="color: #000000 !important;">
+              #${o.token}
+            </div>
+          </div>
+        `).join('');
+    }
+
+    // ==================== 5. INVENTORY MANAGEMENT ====================
+    function renderInventory() {
+      const tbody = document.getElementById('inventoryTableBody');
+      tbody.innerHTML = appState.products.map(p => {
+        const margin = p.price - p.cost;
+        const lowStock = p.stock <= 5;
+        return `
+          <tr class="hover:bg-white/[0.02]">
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-3">
+                <span class="text-xl">${p.emoji || '🍽️'}</span>
+                <div>
+                  <div class="font-bold text-white">${p.name}</div>
+                  <div class="text-[11px] text-zinc-500">ID #${p.id}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-zinc-300">${p.category}</td>
+            <td class="py-3.5 px-4 font-mono text-zinc-400">${formatCurrency(p.cost)}</td>
+            <td class="py-3.5 px-4 font-mono font-bold text-white">${formatCurrency(p.price)}</td>
+            <td class="py-3.5 px-4 font-mono text-emerald-400">+${formatCurrency(margin)}</td>
+            <td class="py-3.5 px-4">
+              <span class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold ${lowStock ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-obsidian-900 text-white'}">
+                ${p.stock} units ${lowStock ? '⚠️ LOW' : ''}
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              ${p.isOutOfStock
+                ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-600/20 text-rose-400 border border-rose-500/40">🚫 Out of Stock (Kitchen)</span>`
+                : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">● Available</span>`}
+            </td>
+            <td class="py-3.5 px-4 text-right space-x-1.5">
+              <button onclick="openProductModal(${p.id})" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-xs font-bold text-zinc-200">Edit</button>
+              <button onclick="deleteProduct(${p.id})" class="px-3 py-1.5 rounded-lg bg-rose-950 hover:bg-rose-700 text-xs font-bold text-rose-300 hover:text-white">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openProductModal(productId = null) {
+      const modal = document.getElementById('productModal');
+      modal.classList.remove('hidden');
+      if (productId) {
+        const p = appState.products.find(x => x.id === productId);
+        document.getElementById('productModalTitle').textContent = 'Edit Snack Item';
+        document.getElementById('prodId').value = p.id;
+        document.getElementById('prodName').value = p.name;
+        document.getElementById('prodCategory').value = p.category;
+        document.getElementById('prodEmoji').value = p.emoji || '🥟';
+        document.getElementById('prodCost').value = p.cost;
+        document.getElementById('prodPrice').value = p.price;
+        document.getElementById('prodStock').value = p.stock;
+        document.getElementById('prodImage').value = p.image || '';
+      } else {
+        document.getElementById('productModalTitle').textContent = 'Add New Snack Item';
+        document.getElementById('prodId').value = '';
+        document.getElementById('prodName').value = '';
+        document.getElementById('prodEmoji').value = '🥟';
+        document.getElementById('prodCost').value = '';
+        document.getElementById('prodPrice').value = '';
+        document.getElementById('prodStock').value = 20;
+        document.getElementById('prodImage').value = '';
+      }
+    }
+
+    function closeProductModal() {
+      document.getElementById('productModal').classList.add('hidden');
+    }
+
+    function saveProductForm(e) {
+      e.preventDefault();
+      const idVal = document.getElementById('prodId').value;
+      const payload = {
+        name: document.getElementById('prodName').value.trim(),
+        category: document.getElementById('prodCategory').value,
+        emoji: document.getElementById('prodEmoji').value.trim() || '🍽️',
+        cost: parseFloat(document.getElementById('prodCost').value),
+        price: parseFloat(document.getElementById('prodPrice').value),
+        stock: parseInt(document.getElementById('prodStock').value, 10),
+        image: document.getElementById('prodImage').value.trim()
+      };
+
+      if (idVal) {
+        const idx = appState.products.findIndex(p => p.id === parseInt(idVal, 10));
+        if (idx !== -1) {
+          appState.products[idx] = { ...appState.products[idx], ...payload };
+        }
+        showToast('✅ Product Updated', `${payload.name} saved to catalog.`, 'success');
+      } else {
+        const nextId = appState.products.length ? Math.max(...appState.products.map(p => p.id)) + 1 : 1;
+        appState.products.push({ id: nextId, isOutOfStock: false, ...payload });
+        showToast('✅ Product Added', `${payload.name} added to POS & Kitchen.`, 'success');
+      }
+      closeProductModal();
+      commitState();
+    }
+
+    function deleteProduct(productId) {
+      appState.products = appState.products.filter(p => p.id !== productId);
+      cart = cart.filter(c => c.productId !== productId);
+      commitState();
+      showToast('🗑️ Item Deleted', 'Product removed from inventory.', 'info');
+    }
+
+    // ==================== 6. EXPENSES & PROFIT REPORTS ====================
+    function setReportPeriod(period) {
+      reportPeriod = period;
+      document.querySelectorAll('.period-btn').forEach(btn => {
+        if (btn.dataset.period === period) {
+          btn.className = 'period-btn px-3 py-1.5 rounded-lg bg-crimson-600 text-white';
+        } else {
+          btn.className = 'period-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white';
+        }
+      });
+      renderReports();
+    }
+
+    function addExpense(e) {
+      e.preventDefault();
+      const desc = document.getElementById('expDesc').value.trim();
+      const amount = parseFloat(document.getElementById('expAmount').value);
+      const date = document.getElementById('expDate').value;
+      if (!desc || isNaN(amount)) return;
+
+      appState.expenses.unshift({
+        id: Date.now(),
+        description: desc,
+        amount,
+        date
+      });
+      document.getElementById('expDesc').value = '';
+      document.getElementById('expAmount').value = '';
+      commitState();
+      showToast('💸 Expense Recorded', `${desc} (${formatCurrency(amount)}) added.`, 'info');
+    }
+
+    function deleteExpense(id) {
+      appState.expenses = appState.expenses.filter(e => e.id !== id);
+      commitState();
+    }
+
+    function getFilteredFinancials() {
+      const now = new Date();
+      const daysMap = { daily: 1, weekly: 7, monthly: 30 };
+      const cutoff = new Date(now.getTime() - daysMap[reportPeriod] * 24 * 60 * 60 * 1000);
+      const todayStr = now.toISOString().split('T')[0];
+
+      const orders = appState.orders.filter(o => {
+        if (reportPeriod === 'daily') return o.timestamp.startsWith(todayStr);
+        return new Date(o.timestamp) >= cutoff;
+      });
+
+      const expenses = appState.expenses.filter(e => {
+        if (reportPeriod === 'daily') return e.date === todayStr;
+        return new Date(e.date) >= cutoff;
+      });
+
+      const revenue = orders.reduce((s, o) => s + o.total, 0);
+      const cogs = orders.reduce((s, o) => s + (o.costTotal || 0), 0);
+      const expenseTotal = expenses.reduce((s, e) => s + Number(e.amount), 0);
+      const netProfit = revenue - cogs - expenseTotal;
+
+      return { orders, expenses, revenue, cogs, expenseTotal, netProfit };
+    }
+
+    function renderReports() {
+      const dateInput = document.getElementById('expDate');
+      if (dateInput && !dateInput.value) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+      }
+
+      const { orders, expenses, revenue, cogs, expenseTotal, netProfit } = getFilteredFinancials();
+
+      document.getElementById('reportSummaryCards').innerHTML = `
+        <div class="bg-obsidian-850 border border-white/10 rounded-2xl p-4">
+          <span class="text-xs font-bold uppercase text-zinc-400">Total Revenue (${reportPeriod})</span>
+          <div class="font-mono text-2xl font-black text-white mt-1">${formatCurrency(revenue)}</div>
+          <span class="text-[11px] text-zinc-500">${orders.length} confirmed orders</span>
+        </div>
+        <div class="bg-obsidian-850 border border-white/10 rounded-2xl p-4">
+          <span class="text-xs font-bold uppercase text-zinc-400">Cost of Sold Items (COGS)</span>
+          <div class="font-mono text-2xl font-black text-zinc-300 mt-1">${formatCurrency(cogs)}</div>
+          <span class="text-[11px] text-zinc-500">Ingredient & base cost</span>
+        </div>
+        <div class="bg-obsidian-850 border border-amber-500/30 rounded-2xl p-4">
+          <span class="text-xs font-bold uppercase text-amber-400">Total Expenses</span>
+          <div class="font-mono text-2xl font-black text-amber-400 mt-1">${formatCurrency(expenseTotal)}</div>
+          <span class="text-[11px] text-zinc-500">${expenses.length} logged entries</span>
+        </div>
+        <div class="bg-obsidian-850 border border-emerald-500/40 rounded-2xl p-4">
+          <span class="text-xs font-bold uppercase text-emerald-400">Net Profit</span>
+          <div class="font-mono text-2xl font-black ${netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'} mt-1">${formatCurrency(netProfit)}</div>
+          <span class="text-[11px] text-zinc-500">Revenue − COGS − Expenses</span>
+        </div>
+      `;
+
+      document.getElementById('expenseHistoryList').innerHTML = appState.expenses.map(exp => `
+        <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+          <div>
+            <div class="font-bold text-white">${exp.description}</div>
+            <div class="text-[11px] text-zinc-500 font-mono">${exp.date}</div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="font-mono font-bold text-amber-400">${formatCurrency(exp.amount)}</span>
+            <button onclick="deleteExpense(${exp.id})" class="text-zinc-500 hover:text-rose-400">✕</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Best Sellers Breakdown
+      const perf = {};
+      orders.forEach(o => {
+        o.items.forEach(it => {
+          if (!perf[it.name]) perf[it.name] = { name: it.name, qty: 0, rev: 0, profit: 0 };
+          perf[it.name].qty += it.qty;
+          perf[it.name].rev += it.qty * it.price;
+          perf[it.name].profit += it.qty * (it.price - (it.cost || 0));
+        });
+      });
+      const ranked = Object.values(perf).sort((a, b) => b.rev - a.rev);
+      const topRev = ranked.length ? ranked[0].rev : 1;
+
+      document.getElementById('reportBestSellers').innerHTML = ranked.length === 0
+        ? `<div class="text-xs text-zinc-500 py-8 text-center">No sales recorded for this period.</div>`
+        : ranked.map(r => {
+          const pct = Math.round((r.rev / topRev) * 100);
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="font-bold text-white">${r.name} <span class="text-zinc-400 font-normal">(${r.qty} sold)</span></span>
+                <span class="font-mono font-bold text-emerald-400">${formatCurrency(r.rev)} <span class="text-zinc-500">(+${formatCurrency(r.profit)})</span></span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-obsidian-900 overflow-hidden">
+                <div style="width:${pct}%" class="h-full bg-gradient-to-r from-crimson-600 to-emerald-500 rounded-full"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+    }
+
+    function exportReportCSV() {
+      const { orders, expenses, revenue, cogs, expenseTotal, netProfit } = getFilteredFinancials();
+      let csv = 'ZAIQA SNACK SHOP FINANCIAL REPORT\n';
+      csv += `Period,${reportPeriod.toUpperCase()}\n`;
+      csv += `Total Revenue,${revenue}\nCost of Sold Items (COGS),${cogs}\nTotal Expenses,${expenseTotal}\nNet Profit,${netProfit}\n\n`;
+      csv += 'ORDER TOKEN,CUSTOMER NAME,ITEMS,PAYMENT,TOTAL AMOUNT,STATUS,TIME\n';
+      orders.forEach(o => {
+        const itemsStr = o.items.map(i => `${i.qty}x ${i.name}`).join(' | ');
+        csv += `${o.token},"${o.customerName}","${itemsStr}",${o.payment},${o.total},${o.status},${o.timestamp}\n`;
+      });
+      csv += '\nEXPENSE DESCRIPTION,AMOUNT,DATE\n';
+      expenses.forEach(e => {
+        csv += `"${e.description}",${e.amount},${e.date}\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ZAIQA_Report_${reportPeriod}_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('📥 CSV Exported', 'Financial report downloaded successfully.', 'success');
+    }
+
+    // ==================== BACKEND MODAL & COPY ====================
+    function toggleBackendModal(show) {
+      const m = document.getElementById('backendModal');
+      if (show) m.classList.remove('hidden');
+      else m.classList.add('hidden');
+    }
+
+    function copyCodeBlock(id) {
+      const text = document.getElementById(id).innerText;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('📋 Copied to Clipboard', 'Source code copied successfully.', 'success');
+    }
+
+    // ==================== MASTER RENDER LOOP ====================
+    function renderAll() {
+      const activeKOT = appState.orders.filter(o => o.status === 'Preparing' || o.status === 'Ready').length;
+      const readyCount = appState.orders.filter(o => o.status === 'Ready').length;
+      document.getElementById('navKitchenBadge').textContent = activeKOT;
+      document.getElementById('navPickupBadge').textContent = readyCount;
+
+      renderDashboard();
+      renderPOSMenu();
+      renderPOSCart();
+      renderKitchen();
+      renderPickup();
+      renderInventory();
+      renderReports();
+    }
+
+    // Live Clock & Initialization
+    setInterval(() => {
+      const el = document.getElementById('liveClock');
+      if (el) el.textContent = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    }, 1000);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('liveClock').textContent = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+      renderAll();
+      initBackendSync();
+    });
+  </script>
+</body>
+</html>
